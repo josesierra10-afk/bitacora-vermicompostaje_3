@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitácora Interactiva - Vermicompostador UPTC</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        canvas: '#F6FAF7',
+                        forest: {
+                            50: '#F1F8F3',
+                            100: '#DCF0E2',
+                            200: '#BCE0C7',
+                            500: '#2E7D32',
+                            700: '#1B5E20',
+                            800: '#144718',
+                            900: '#0D3010'
+                        },
+                        amber: {
+                            50: '#FFFBEB',
+                            100: '#FEF3C7',
+                            400: '#FBBF24',
+                            500: '#F59E0B',
+                            600: '#D97706'
+                        },
+                        terracotta: {
+                            50: '#FDF6F4',
+                            100: '#FBE6E0',
+                            500: '#C85A32',
+                            600: '#A84420'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            background-color: #F6FAF7;
+            color: #1E293B;
+            overflow-x: hidden;
+        }
+        /* Transiciones de diapositivas */
+        .slide {
+            display: none;
+            animation: slideFadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .slide.active {
+            display: block;
+        }
+        @keyframes slideFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        /* Estilo Polaroid interactivo */
+        .polaroid {
+            background: #FFFFFF;
+            padding: 12px 12px 16px 12px;
+            border-radius: 1rem;
+            box-shadow: 0 8px 20px -4px rgba(27, 94, 32, 0.08), 0 2px 6px -1px rgba(0,0,0,0.04);
+            border: 1px solid #E2EFE6;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .polaroid:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 28px -6px rgba(27, 94, 32, 0.14);
+        }
+        /* Hotspot pulse */
+        .hotspot-ring {
+            animation: pulseRing 2s infinite;
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            70% { transform: scale(1.35); opacity: 0; }
+            100% { transform: scale(0.95); opacity: 0; }
+        }
+        /* Estilos de impresión */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #FFFFFF !important; overflow: visible !important; }
+            .slide { display: block !important; page-break-after: always; margin-bottom: 2rem; animation: none !important; }
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col justify-between selection:bg-forest-500 selection:text-white">
+
+    <!-- BARRA SUPERIOR DE NAVEGACIÓN Y PROGRESO -->
+    <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-forest-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Identidad -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="goToSlide(0)">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-700 to-forest-500 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-seedling text-lg"></i>
+                </div>
+                <div class="hidden sm:block">
+                    <span class="font-display font-bold text-forest-800 text-sm block leading-none">Bitácora Digital UPTC</span>
+                    <span class="text-[11px] text-slate-500 font-medium">Proyecto Tecnológico Ambiental</span>
+                </div>
+            </div>
+
+            <!-- Indicador de Pasos / Puntos Clicables -->
+            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1 px-2" id="slide-dots">
+                <!-- Generado dinámicamente por JS -->
+            </div>
+
+            <!-- Controles de Vista -->
+            <div class="flex items-center gap-2">
+                <span id="slide-counter" class="text-xs font-bold text-forest-700 bg-forest-50 px-2.5 py-1 rounded-lg border border-forest-200">
+                    1 / 10
+                </span>
+                <button onclick="toggleGridModal()" title="Vista de Cuadrícula" class="p-2 rounded-xl bg-forest-50 hover:bg-forest-100 text-forest-700 border border-forest-200 transition text-xs font-semibold flex items-center gap-1.5">
+                    <i class="fa-solid fa-grip"></i> <span class="hidden md:inline">Índice</span>
+                </button>
+                <button onclick="openExportModal()" title="Exportar o Imprimir" class="p-2 px-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white transition text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-export"></i> <span class="hidden md:inline">Exportar</span>
+                </button>
+            </div>
+        </div>
+        <!-- Línea fina de progreso -->
+        <div class="w-full h-1 bg-forest-50">
+            <div id="top-progress-line" class="h-full bg-gradient-to-r from-forest-500 to-amber-500 transition-all duration-300" style="width: 10%;"></div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DE DIAPOSITIVAS -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex items-center">
+        <div class="w-full">
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 1: PORTADA ACADÉMICA IMPACTANTE                                 -->
+            <!-- ===================================================================== -->
+            <section class="slide active" data-title="1. Portada Académica">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-lg overflow-hidden relative p-6 sm:p-12">
+                    <!-- Decoración orgánica sutil -->
+                    <div class="absolute -top-24 -right-24 w-80 h-80 bg-forest-100/70 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-amber-100/70 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="relative z-10 flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
+                        <!-- Columna Izquierda: Info Académica -->
+                        <div class="flex-1 space-y-6 text-center lg:text-left">
+                            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-forest-50 border border-forest-200 text-forest-800 text-xs font-bold shadow-xs">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                Universidad Pedagógica y Tecnológica de Colombia • Sede Central Tunja
+                            </div>
+
+                            <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-forest-900 leading-tight">
+                                Vermicompostador Modular Compacto Híbrido
+                            </h1>
+
+                            <p class="text-base sm:text-lg text-slate-600 font-normal leading-relaxed">
+                                Sistema de madera y plástico reciclado para el aprovechamiento biológico de residuos orgánicos en los comedores e invernaderos de la <strong class="text-forest-700">UPTC</strong>.
+                            </p>
+
+                            <!-- Tarjetas de Autores y Docente -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-left">
+                                <div class="bg-canvas p-3.5 rounded-2xl border border-forest-100">
+                                    <span class="text-[11px] uppercase tracking-wider font-bold text-forest-600 block">Autores</span>
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">José Alejandro Sierra P.</p>
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800">Andrés Salcedo</p>
+                                </div>
+                                <div class="bg-canvas p-3.5 rounded-2xl border border-forest-100">
+                                    <span class="text-[11px] uppercase tracking-wider font-bold text-amber-600 block">Docente & Área</span>
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">Olga Sofía Morales</p>
+                                    <p class="text-[11px] text-slate-500">Proyecto Tecnológico Ambiental</p>
+                                </div>
+                                <div class="bg-canvas p-3.5 rounded-2xl border border-forest-100">
+                                    <span class="text-[11px] uppercase tracking-wider font-bold text-terracotta-600 block">Ubicación & Fecha</span>
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">Invernaderos UPTC</p>
+                                    <p class="text-[11px] text-slate-500">Noviembre de 2026</p>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+                                <button onclick="nextSlide()" class="px-7 py-3.5 rounded-2xl bg-forest-700 hover:bg-forest-800 text-white font-display font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center gap-3 cursor-pointer">
+                                    Iniciar Recorrido Interactivo <i class="fa-solid fa-arrow-right"></i>
+                                </button>
+                                <span class="text-xs text-slate-500 flex items-center gap-1.5">
+                                    <i class="fa-regular fa-keyboard text-forest-600"></i> Usa las flechas <strong>&larr;</strong> <strong>&rarr;</strong> de tu teclado
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Columna Derecha: Emblema / Ilustración Vectorial Lúdica -->
+                        <div class="w-full max-w-xs sm:max-w-sm flex-shrink-0">
+                            <div class="bg-gradient-to-b from-forest-50 to-amber-50/60 p-6 rounded-3xl border border-forest-200/80 shadow-inner text-center relative">
+                                <svg viewBox="0 0 260 260" class="w-full h-auto drop-shadow-sm">
+                                    <!-- Escudo / Sello circular -->
+                                    <circle cx="130" cy="130" r="115" fill="#FFFFFF" stroke="#2E7D32" stroke-width="3" stroke-dasharray="8 4"/>
+                                    <circle cx="130" cy="130" r="98" fill="#F1F8F3"/>
+                                    <!-- Estructura estilizada -->
+                                    <rect x="75" y="65" width="12" height="130" rx="4" fill="#A84420"/>
+                                    <rect x="173" y="65" width="12" height="130" rx="4" fill="#A84420"/>
+                                    <!-- Módulo superior -->
+                                    <rect x="87" y="75" width="86" height="48" rx="8" fill="#2E7D32"/>
+                                    <rect x="83" y="68" width="94" height="10" rx="4" fill="#F59E0B"/>
+                                    <!-- Módulo inferior -->
+                                    <rect x="87" y="135" width="86" height="45" rx="8" fill="#0284C7" fill-opacity="0.85"/>
+                                    <!-- Hojas brotando -->
+                                    <path d="M130 68 C130 45, 155 40, 160 55 C145 65, 130 68, 130 68 Z" fill="#4CAF50"/>
+                                    <path d="M130 68 C130 48, 105 43, 100 58 C115 66, 130 68, 130 68 Z" fill="#1B5E20"/>
+                                    <!-- Texto del sello -->
+                                    <text x="130" y="215" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="14" fill="#1B5E20">UPTC • TUNJA 2026</text>
+                                </svg>
+                                <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-forest-200 text-[11px] font-bold text-forest-800">
+                                    <i class="fa-solid fa-recycle text-forest-600"></i> Economía Circular In Situ
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 2: DIAGNÓSTICO Y PROBLEMÁTICA (ÁRBOL DE PROBLEMAS INTERACTIVO)  -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="2. Diagnóstico y Problemática">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-forest-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-terracotta-600">Estación 1 • Diagnóstico Ambiental</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Árbol de Problemas Interactivo</h2>
+                        </div>
+                        <div class="flex gap-2 bg-canvas p-1.5 rounded-xl border border-forest-200">
+                            <button onclick="filterTree('all')" class="tree-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-forest-700 text-white transition">Vista Completa</button>
+                            <button onclick="filterTree('efectos')" class="tree-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-forest-100 transition">Copa (Efectos)</button>
+                            <button onclick="filterTree('causas')" class="tree-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-forest-100 transition">Raíces (Causas)</button>
+                        </div>
+                    </div>
+
+                    <!-- COPA: EFECTOS -->
+                    <div id="tree-efectos" class="transition-all duration-300">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold border border-amber-300">
+                                <i class="fa-solid fa-cloud-sun"></i> COPA: Efectos y Consecuencias
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+                                <i class="fa-solid fa-dumpster-fire text-amber-600 text-lg mb-2"></i>
+                                <h4 class="font-bold text-slate-800 text-xs mb-1">Saturación Relleno Pirgua</h4>
+                                <p class="text-xs text-slate-600">Incremento innecesario de toneladas transportadas por Urbaser, reduciendo la vida útil del relleno en Tunja.</p>
+                            </div>
+                            <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+                                <i class="fa-solid fa-smog text-amber-600 text-lg mb-2"></i>
+                                <h4 class="font-bold text-slate-800 text-xs mb-1">Emisión de Gas Metano (CH₄)</h4>
+                                <p class="text-xs text-slate-600">Descomposición anaeróbica de comida atrapada que genera gases de efecto invernadero.</p>
+                            </div>
+                            <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+                                <i class="fa-solid fa-biohazard text-amber-600 text-lg mb-2"></i>
+                                <h4 class="font-bold text-slate-800 text-xs mb-1">Contaminación Cruzada</h4>
+                                <p class="text-xs text-slate-600">Lixiviados de comida mojan y dañan papel, cartón y plásticos reciclables en las canecas.</p>
+                            </div>
+                            <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+                                <i class="fa-solid fa-mosquito text-amber-600 text-lg mb-2"></i>
+                                <h4 class="font-bold text-slate-800 text-xs mb-1">Vectores y Olores</h4>
+                                <p class="text-xs text-slate-600">Proliferación de moscas y malos olores en horas pico (11:30 a.m. - 2:30 p.m.) en comedores.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TRONCO: PROBLEMA CENTRAL -->
+                    <div id="tree-tronco" class="bg-gradient-to-r from-terracotta-50 via-white to-terracotta-50 border-2 border-terracotta-500/40 rounded-2xl p-5 text-center shadow-xs">
+                        <span class="inline-block px-3 py-0.5 rounded-full bg-terracotta-100 text-terracotta-600 text-[11px] font-extrabold uppercase tracking-wider mb-1">
+                            <i class="fa-solid fa-tree"></i> TRONCO: Problema Central Identificado
+                        </span>
+                        <h3 class="font-display text-lg sm:text-xl font-extrabold text-slate-900">
+                            “Inadecuada gestión y disposición final de residuos orgánicos biodegradables generados en las cafeterías y comedores de la UPTC Sede Central.”
+                        </h3>
+                    </div>
+
+                    <!-- RAÍCES: CAUSAS -->
+                    <div id="tree-causas" class="transition-all duration-300">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-md bg-forest-100 text-forest-800 text-xs font-bold border border-forest-300">
+                                <i class="fa-solid fa-seedling"></i> RAÍCES: Causas Directas e Indirectas
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-forest-50/70 p-4 rounded-2xl border border-forest-200">
+                                <span class="text-[11px] font-bold text-forest-700 block mb-1">Causa 1 • Infraestructura</span>
+                                <h4 class="font-bold text-slate-800 text-xs mb-1">Sin sistema interno de aprovechamiento</h4>
+                                <p class="text-xs text-slate-600">Falta de módulos compactos en el campus capaces de procesar biomasa sin malos olores.</p>
+                            </div>
+                            <div class="bg-forest-50/70 p-4 rounded-2xl border border-forest-200">
+                                <span class="text-[11px] font-bold text-forest-700 block mb-1">Causa 2 • Separación en Origen</span>
+                                <h4 class="font-bold text-slate-800 text-xs mb-1">Ausencia de puntos código verde</h4>
+                                <p class="text-xs text-slate-600">Los restos de frutas, verduras y borra de café van a bolsas negras comunes sin clasificación.</p>
+                            </div>
+                            <div class="bg-forest-50/70 p-4 rounded-2xl border border-forest-200">
+                                <span class="text-[11px] font-bold text-forest-700 block mb-1">Causa 3 • Barrera Tecnológica</span>
+                                <h4 class="font-bold text-slate-800 text-xs mb-1">Desconocimiento de micro-escala</h4>
+                                <p class="text-xs text-slate-600">Creencia de que el vermicompostaje exige terrenos gigantescos y presupuestos elevados.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 3: MARCO NORMATIVO (FILTRABLE POR NIVEL)                        -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="3. Marco Normativo">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-forest-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-forest-600">Estación 4 • Las Reglas del Juego</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Sustento Legal y Políticas Públicas</h2>
+                        </div>
+                        <!-- Filtros de Nivel -->
+                        <div class="flex flex-wrap gap-1.5 bg-canvas p-1.5 rounded-xl border border-forest-200">
+                            <button onclick="filterNormas('all')" class="norma-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-forest-700 text-white transition">Todas (6)</button>
+                            <button onclick="filterNormas('internacional')" class="norma-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-forest-100 transition">Internacional</button>
+                            <button onclick="filterNormas('nacional')" class="norma-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-forest-100 transition">Nacional</button>
+                            <button onclick="filterNormas('local')" class="norma-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-forest-100 transition">Local (Tunja)</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="normas-grid">
+                        <!-- Internacional 1 -->
+                        <div class="norma-card bg-sky-50/50 border border-sky-200 rounded-2xl p-5 flex flex-col justify-between" data-level="internacional">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">Internacional</span>
+                                    <i class="fa-solid fa-globe text-sky-600"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Directiva Marco UE 2008/98/CE</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    Establece la jerarquía mundial de residuos: <strong>Prevenir, Reutilizar, Reciclar, Valorizar y Eliminar</strong>. Prioriza la valorización biológica <em>in situ</em>.
+                                </p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-sky-100 text-[11px] text-sky-900 font-medium">
+                                <strong>Aporte UPTC:</strong> Transformamos sobras en el campus evitando que se conviertan en basura.
+                            </div>
+                        </div>
+
+                        <!-- Internacional 2 -->
+                        <div class="norma-card bg-sky-50/50 border border-sky-200 rounded-2xl p-5 flex flex-col justify-between" data-level="internacional">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">Internacional</span>
+                                    <i class="fa-solid fa-earth-americas text-sky-600"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Convenio de Basilea (1989)</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    Obliga a los países firmantes (incluida Colombia) a reducir la generación de desechos desde la fuente y tratarlos cerca de donde se originan.
+                                </p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-sky-100 text-[11px] text-sky-900 font-medium">
+                                <strong>Aporte UPTC:</strong> Tratamiento descentralizado sin traslados masivos fuera de la sede.
+                            </div>
+                        </div>
+
+                        <!-- Nacional 1 -->
+                        <div class="norma-card bg-amber-50/50 border border-amber-200 rounded-2xl p-5 flex flex-col justify-between" data-level="nacional">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Nacional • Colombia</span>
+                                    <i class="fa-solid fa-landmark text-amber-600"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-slate-900 text-base mb-2">CONPES 3874 de 2016</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    Política Nacional para la Gestión Integral de Residuos Sólidos. Cambia el modelo de "enterrar basura" por economía circular y código de colores.
+                                </p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-amber-100 text-[11px] text-amber-900 font-medium">
+                                <strong>Aporte UPTC:</strong> Cierra el ciclo de nutrientes generando humus y biofertilizante líquido.
+                            </div>
+                        </div>
+
+                        <!-- Nacional 2 -->
+                        <div class="norma-card bg-amber-50/50 border border-amber-200 rounded-2xl p-5 flex flex-col justify-between" data-level="nacional">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Nacional • Colombia</span>
+                                    <i class="fa-solid fa-scale-balanced text-amber-600"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Ley 99 de 1993</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    Crea el Sistema Nacional Ambiental (SINA) y obliga a las entidades públicas a prevenir el deterioro ambiental mediante gestión responsable.
+                                </p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-amber-100 text-[11px] text-amber-900 font-medium">
+                                <strong>Aporte UPTC:</strong> Cumplimiento ambiental institucional mediante prototipo educativo.
+                            </div>
+                        </div>
+
+                        <!-- Local 1 -->
+                        <div class="norma-card bg-forest-50/70 border border-forest-200 rounded-2xl p-5 flex flex-col justify-between" data-level="local">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[11px] font-bold">Local • Tunja</span>
+                                    <i class="fa-solid fa-city text-forest-700"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-slate-900 text-base mb-2">PGIRS Tunja (Acuerdo 010/2021)</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    Fija la meta municipal de elevar del <strong>2% al 15%</strong> el aprovechamiento de residuos y disminuir la carga orgánica en el Relleno Sanitario Pirgua.
+                                </p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-forest-200 text-[11px] text-forest-900 font-medium">
+                                <strong>Aporte UPTC:</strong> Reduce directamente el tonelaje biodegradable recolectado por Urbaser.
+                            </div>
+                        </div>
+
+                        <!-- Local 2 -->
+                        <div class="norma-card bg-forest-50/70 border border-forest-200 rounded-2xl p-5 flex flex-col justify-between" data-level="local">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[11px] font-bold">Local • Concejo Tunja</span>
+                                    <i class="fa-solid fa-school text-forest-700"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-slate-900 text-base mb-2">Acuerdo 026 de 2019</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                                    Programa "Tunja Recicla y Reusa". Exige a las instituciones educativas implementar puntos ecológicos y sistemas de compostaje/vermicompostaje.
+                                </p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl border border-forest-200 text-[11px] text-forest-900 font-medium">
+                                <strong>Aporte UPTC:</strong> Instalación real de un vermicompostador funcional en los invernaderos.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 4: ANATOMÍA DEL PROTOTIPO HÍBRIDO (DIAGRAMA SVG CON HOTSPOTS)   -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="4. Anatomía del Prototipo">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="border-b border-forest-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-forest-600">Ingeniería & Diseño Compacto</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Anatomía del Prototipo Híbrido (2 Módulos)</h2>
+                        </div>
+                        <span class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full font-semibold">
+                            <i class="fa-solid fa-hand-pointer"></i> Haz clic en los números (1 al 5)
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <!-- Diagrama SVG Interactivo -->
+                        <div class="lg:col-span-7 bg-canvas rounded-3xl border border-forest-200 p-4 sm:p-6 flex justify-center relative">
+                            <svg viewBox="0 0 420 430" class="w-full max-w-md h-auto">
+                                <!-- Sombra piso -->
+                                <ellipse cx="210" cy="408" rx="145" ry="10" fill="#DCE8DF"/>
+                                
+                                <!-- Patas verticales de madera reciclada (elevadas del piso) -->
+                                <rect x="85" y="45" width="20" height="360" rx="4" fill="#9C6644" stroke="#7F4F24" stroke-width="1.5"/>
+                                <rect x="315" y="45" width="20" height="360" rx="4" fill="#9C6644" stroke="#7F4F24" stroke-width="1.5"/>
+                                
+                                <!-- Soportes horizontales de madera -->
+                                <rect x="85" y="195" width="250" height="16" rx="3" fill="#B08968" stroke="#7F4F24" stroke-width="1.5"/>
+                                <rect x="85" y="365" width="250" height="18" rx="3" fill="#7F4F24"/>
+                                
+                                <!-- Tabla transversal de triplex a presión en base -->
+                                <rect x="105" y="348" width="210" height="17" rx="2" fill="#E6CCB2" stroke="#9C6644" stroke-width="1.5"/>
+
+                                <!-- MÓDULO SUPERIOR: Taza plástica con sustrato, cartón y lombrices -->
+                                <rect x="108" y="65" width="204" height="128" rx="12" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2.5"/>
+                                <!-- Capa de cartón húmedo y biomasa -->
+                                <path d="M112 115 Q160 100 210 112 T308 108 L308 188 L112 188 Z" fill="#6D4C41" fill-opacity="0.85"/>
+                                <!-- Lombrices estilizadas -->
+                                <path d="M145 145 Q155 138 165 145 T185 145" fill="none" stroke="#F48FB1" stroke-width="3" stroke-linecap="round"/>
+                                <path d="M230 155 Q240 148 250 155 T270 155" fill="none" stroke="#F48FB1" stroke-width="3" stroke-linecap="round"/>
+                                <!-- Microperforaciones en fondo -->
+                                <g fill="#FFF">
+                                    <circle cx="135" cy="184" r="2.5"/><circle cx="165" cy="184" r="2.5"/><circle cx="195" cy="184" r="2.5"/>
+                                    <circle cx="225" cy="184" r="2.5"/><circle cx="255" cy="184" r="2.5"/><circle cx="285" cy="184" r="2.5"/>
+                                </g>
+                                <!-- Gotas filtrando -->
+                                <path d="M165 198 Q165 206 162 206 Q159 206 165 198 Z" fill="#0284C7"/>
+                                <path d="M255 198 Q255 206 252 206 Q249 206 255 198 Z" fill="#0284C7"/>
+
+                                <!-- TAPA HERMÉTICA SUPERIOR -->
+                                <rect x="102" y="50" width="216" height="15" rx="5" fill="#A5D6A7" stroke="#1B5E20" stroke-width="2"/>
+
+                                <!-- MÓDULO INFERIOR: Colector de Lixiviados -->
+                                <rect x="108" y="218" width="204" height="128" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+                                <!-- Líquido biolixiviado acumulado -->
+                                <rect x="112" y="285" width="196" height="57" rx="6" fill="#0369A1" fill-opacity="0.35"/>
+
+                                <!-- HOTSPOTS INTERACTIVOS -->
+                                <!-- 1: Tapa -->
+                                <g class="cursor-pointer" onclick="selectHotspot(1)">
+                                    <circle cx="210" cy="57" r="14" fill="#F59E0B" class="hotspot-ring"/>
+                                    <circle cx="210" cy="57" r="12" fill="#F59E0B" stroke="#FFF" stroke-width="2"/>
+                                    <text x="210" y="61" text-anchor="middle" fill="#FFF" font-weight="bold" font-size="11">1</text>
+                                </g>
+                                <!-- 2: Cámara Superior -->
+                                <g class="cursor-pointer" onclick="selectHotspot(2)">
+                                    <circle cx="210" cy="128" r="14" fill="#2E7D32" class="hotspot-ring"/>
+                                    <circle cx="210" cy="128" r="12" fill="#2E7D32" stroke="#FFF" stroke-width="2"/>
+                                    <text x="210" y="132" text-anchor="middle" fill="#FFF" font-weight="bold" font-size="11">2</text>
+                                </g>
+                                <!-- 3: Microperforaciones -->
+                                <g class="cursor-pointer" onclick="selectHotspot(3)">
+                                    <circle cx="210" cy="184" r="14" fill="#C85A32" class="hotspot-ring"/>
+                                    <circle cx="210" cy="184" r="12" fill="#C85A32" stroke="#FFF" stroke-width="2"/>
+                                    <text x="210" y="188" text-anchor="middle" fill="#FFF" font-weight="bold" font-size="11">3</text>
+                                </g>
+                                <!-- 4: Colector Inferior -->
+                                <g class="cursor-pointer" onclick="selectHotspot(4)">
+                                    <circle cx="210" cy="275" r="14" fill="#0284C7" class="hotspot-ring"/>
+                                    <circle cx="210" cy="275" r="12" fill="#0284C7" stroke="#FFF" stroke-width="2"/>
+                                    <text x="210" y="279" text-anchor="middle" fill="#FFF" font-weight="bold" font-size="11">4</text>
+                                </g>
+                                <!-- 5: Base Triplex y Patas -->
+                                <g class="cursor-pointer" onclick="selectHotspot(5)">
+                                    <circle cx="210" cy="356" r="14" fill="#7F4F24" class="hotspot-ring"/>
+                                    <circle cx="210" cy="356" r="12" fill="#7F4F24" stroke="#FFF" stroke-width="2"/>
+                                    <text x="210" y="360" text-anchor="middle" fill="#FFF" font-weight="bold" font-size="11">5</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- Panel de Detalle Técnico -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <div id="hotspot-card" class="bg-forest-50/70 border border-forest-200 rounded-3xl p-6 space-y-3 transition-all">
+                                <span id="hs-badge" class="inline-block px-3 py-1 rounded-full bg-forest-700 text-white text-xs font-bold">Componente #2</span>
+                                <h3 id="hs-title" class="font-display text-xl font-bold text-forest-900">Cámara Superior de Transformación</h3>
+                                <p id="hs-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                    Recipiente plástico transparente donde habitan las lombrices australianas (<em>Eisenia andrei</em>) sobre una cama de cartón húmedo. Aquí se depositan y procesan los residuos orgánicos de cafetería.
+                                </p>
+                                <div id="hs-meta" class="bg-white p-3 rounded-xl border border-forest-100 text-xs text-forest-800 font-medium">
+                                    <i class="fa-solid fa-ruler-combined text-forest-600 mr-1"></i> Borde superior recortado a medida para encaje perfecto en el marco de madera.
+                                </div>
+                            </div>
+
+                            <!-- Botones rápidos de selección -->
+                            <div class="grid grid-cols-5 gap-2">
+                                <button onclick="selectHotspot(1)" class="py-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-xs font-bold text-slate-700 transition">1. Tapa</button>
+                                <button onclick="selectHotspot(2)" class="py-2 rounded-xl bg-white hover:bg-forest-50 border border-slate-200 text-xs font-bold text-slate-700 transition">2. Cámara</button>
+                                <button onclick="selectHotspot(3)" class="py-2 rounded-xl bg-white hover:bg-terracotta-50 border border-slate-200 text-xs font-bold text-slate-700 transition">3. Drenaje</button>
+                                <button onclick="selectHotspot(4)" class="py-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-xs font-bold text-slate-700 transition">4. Lixiviado</button>
+                                <button onclick="selectHotspot(5)" class="py-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-xs font-bold text-slate-700 transition">5. Base</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 5: MOMENTO 1 Y 2 - CONSTRUCCIÓN EN TALLER EDIFICIO L (FOTOS)    -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="5. Taller Edificio L (UPTC)">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-forest-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-forest-600">Momento 1 y 2 • Ejecución Práctica</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Construcción en Taller Edificio L</h2>
+                        </div>
+                        <div class="bg-forest-50 px-4 py-2 rounded-2xl border border-forest-200 text-xs text-forest-900 flex items-center gap-2.5">
+                            <i class="fa-solid fa-user-gear text-forest-700 text-base"></i>
+                            <div>
+                                <span class="block font-bold">Taller de Electricidad • UPTC</span>
+                                <span class="text-[11px] text-slate-600">Con apoyo técnico de <strong>Don Jarito</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resumen corto en viñetas -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        <div class="bg-canvas p-3.5 rounded-2xl border border-forest-100 flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-forest-700 text-white font-bold flex items-center justify-center flex-shrink-0">1</span>
+                            <p class="text-slate-600"><strong class="text-slate-800">Recuperación de Madera:</strong> Selección de listones y retales reciclados en talleres UPTC para evitar consumismo.</p>
+                        </div>
+                        <div class="bg-canvas p-3.5 rounded-2xl border border-forest-100 flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-forest-700 text-white font-bold flex items-center justify-center flex-shrink-0">2</span>
+                            <p class="text-slate-600"><strong class="text-slate-800">Carpintería y Nivelación:</strong> Medición con flexómetro, corte manual, lijado y fijación con tornillos y taladro.</p>
+                        </div>
+                        <div class="bg-canvas p-3.5 rounded-2xl border border-forest-100 flex items-start gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-forest-700 text-white font-bold flex items-center justify-center flex-shrink-0">3</span>
+                            <p class="text-slate-600"><strong class="text-slate-800">Perforación Plástica:</strong> Apertura de micro-orificios de drenaje en el recipiente superior para escurrimiento.</p>
+                        </div>
+                    </div>
+
+                    <!-- 3 ESPACIOS POLAROID INTERACTIVOS PARA SUBIR FOTOS REALES DEL TALLER -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
+                        <!-- Foto Taller 1 -->
+                        <div class="polaroid flex flex-col justify-between">
+                            <div>
+                                <div class="h-52 bg-forest-50 rounded-xl overflow-hidden relative border border-forest-100 flex items-center justify-center">
+                                    <img src="img/taller-1.jpg" alt="Medición y corte de madera en taller Edificio L" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden text-center p-4">
+                                        <i class="fa-solid fa-image text-forest-400 text-3xl mb-2"></i>
+                                        <p class="text-xs font-bold text-forest-800">Ruta esperada: <code class="bg-white px-1.5 py-0.5 rounded border border-forest-200">img/taller-1.jpg</code></p>
+                                        <p class="text-[11px] text-slate-500 mt-1">Coloca aquí la foto cortando o midiendo la madera</p>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <h4 class="font-bold text-slate-800 text-xs">1. Ensamble de Listones Reciclados</h4>
+                                    <p class="text-[11px] text-slate-500">Taller Electricidad Edificio L • José y Andrés</p>
+                                </div>
+                            </div>
+                            
+                        </div>
+
+                        <!-- Foto Taller 2 -->
+                        <div class="polaroid flex flex-col justify-between">
+                            <div>
+                                <div class="h-52 bg-forest-50 rounded-xl overflow-hidden relative border border-forest-100 flex items-center justify-center">
+                                    <img src="img/taller-2.jpg" alt="Medición y corte de madera en taller Edificio L" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden text-center p-4">
+                                        <i class="fa-solid fa-image text-forest-400 text-3xl mb-2"></i>
+                                        <p class="text-xs font-bold text-forest-800">Ruta esperada: <code class="bg-white px-1.5 py-0.5 rounded border border-forest-200">img/taller-2.jpg</code></p>
+                                        <p class="text-[11px] text-slate-500 mt-1">Coloca aquí la foto cortando o midiendo la madera</p>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <h4 class="font-bold text-slate-800 text-xs">2. Perforación de Drenaje</h4>
+                                    <p class="text-[11px] text-slate-500">Micro-agujeros en módulo superior</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Foto Taller 3 -->
+                        <div class="polaroid flex flex-col justify-between">
+                            <div>
+                                <div class="h-52 bg-forest-50 rounded-xl overflow-hidden relative border border-forest-100 flex items-center justify-center">
+                                    <img src="img/taller-3.jpg" alt="Medición y corte de madera en taller Edificio L" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden text-center p-4">
+                                        <i class="fa-solid fa-image text-forest-400 text-3xl mb-2"></i>
+                                        <p class="text-xs font-bold text-forest-800">Ruta esperada: <code class="bg-white px-1.5 py-0.5 rounded border border-forest-200">img/taller-3.jpg</code></p>
+                                        <p class="text-[11px] text-slate-500 mt-1">Coloca aquí la foto cortando o midiendo la madera</p>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <h4 class="font-bold text-slate-800 text-xs">3. Prototipo Híbrido Armado</h4>
+                                    <p class="text-[11px] text-slate-500">Encaje a presión con base de triplex</p>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 6: FALLOS REALES Y SOLUCIONES DE INGENIERÍA                     -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="6. Fallos y Soluciones">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="border-b border-forest-100 pb-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-terracotta-600">Aprendizaje Real en Campo</span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Fallos Técnicos vs. Soluciones Aplicadas</h2>
+                        <p class="text-xs text-slate-500 mt-1">Todo prototipo real enfrenta imprevistos; así resolvimos cada obstáculo durante la fabricación.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Caso 1 -->
+                        <div class="rounded-3xl border border-slate-200 overflow-hidden flex flex-col shadow-xs">
+                            <div class="bg-terracotta-50 p-5 border-b border-terracotta-100 flex-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-terracotta-100 text-terracotta-600 text-[11px] font-bold mb-2">
+                                    <i class="fa-solid fa-circle-xmark"></i> Problema 1: Forma Cónica
+                                </span>
+                                <h3 class="font-bold text-slate-900 text-sm mb-1.5">Tazas más anchas arriba que abajo</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Los contenedores plásticos comprados tenían boca cónica ancha y no entraban dentro de los listones de madera del módulo.
+                                </p>
+                            </div>
+                            <div class="bg-forest-50 p-5 flex-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[11px] font-bold mb-2">
+                                    <i class="fa-solid fa-circle-check"></i> Solución Aplicada
+                                </span>
+                                <p class="text-xs text-forest-900 font-medium leading-relaxed">
+                                    Se recortó cuidadosamente una pestaña del borde superior plástico, logrando que el recipiente entrara exacto y sin atascarse.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Caso 2 -->
+                        <div class="rounded-3xl border border-slate-200 overflow-hidden flex flex-col shadow-xs">
+                            <div class="bg-terracotta-50 p-5 border-b border-terracotta-100 flex-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-terracotta-100 text-terracotta-600 text-[11px] font-bold mb-2">
+                                    <i class="fa-solid fa-circle-xmark"></i> Problema 2: Agrietamiento
+                                </span>
+                                <h3 class="font-bold text-slate-900 text-sm mb-1.5">Fisuras en el plástico al taladrar</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Al perforar el fondo del módulo superior para el drenaje de lixiviados, la fricción de la broca agrietó el plástico en algunos puntos.
+                                </p>
+                            </div>
+                            <div class="bg-forest-50 p-5 flex-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[11px] font-bold mb-2">
+                                    <i class="fa-solid fa-circle-check"></i> Solución Aplicada
+                                </span>
+                                <p class="text-xs text-forest-900 font-medium leading-relaxed">
+                                    Se redujo la velocidad de giro del taladro y se hicieron micro-perforaciones finas espaciadas, manteniendo la integridad estructural.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Caso 3 -->
+                        <div class="rounded-3xl border border-slate-200 overflow-hidden flex flex-col shadow-xs">
+                            <div class="bg-terracotta-50 p-5 border-b border-terracotta-100 flex-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-terracotta-100 text-terracotta-600 text-[11px] font-bold mb-2">
+                                    <i class="fa-solid fa-circle-xmark"></i> Problema 3: Madera Torcida
+                                </span>
+                                <h3 class="font-bold text-slate-900 text-sm mb-1.5">Listón desnivelado y lija rota</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Al finalizar el armado notamos un listón reciclado torcido que desnivelaba la taza superior; además se rompió la lija a mitad de trabajo.
+                                </p>
+                            </div>
+                            <div class="bg-forest-50 p-5 flex-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[11px] font-bold mb-2">
+                                    <i class="fa-solid fa-circle-check"></i> Solución Aplicada
+                                </span>
+                                <p class="text-xs text-forest-900 font-medium leading-relaxed">
+                                    Se cambió la lija y se atornillaron dos tablas transversales de triplex en la base inferior para obligar a las cajas a entrar a presión y nivelarse.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 7: MOMENTO 3 Y 4 - LOMBRICES, CRISIS DE MOSCAS E INVERNADERO    -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="7. Montaje en Invernadero">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-forest-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Momento 3 y 4 • Hito Biológico y Operativo</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Limpieza de Plagas y Montaje en Invernadero</h2>
+                        </div>
+                        <span class="px-3.5 py-1.5 rounded-full bg-forest-100 text-forest-800 text-xs font-bold border border-forest-300">
+                            <i class="fa-solid fa-worm"></i> Lombriz Australiana (<em>Eisenia andrei</em>)
+                        </span>
+                    </div>
+
+                    <!-- Línea de pasos del hito de hoy -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <div class="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200">
+                            <strong class="text-amber-900 block mb-1">1. Permisos y Compra Online</strong>
+                            <p class="text-slate-600">Gestión de cartas con docentes de Biología para acceso a invernaderos y compra en línea de lombrices por escasez en Tunja.</p>
+                        </div>
+                        <div class="bg-terracotta-50/70 p-3.5 rounded-2xl border border-terracotta-200">
+                            <strong class="text-terracotta-600 block mb-1">2. Crisis de Moscas Detectada</strong>
+                            <p class="text-slate-600">El envío llegó con moscas en el sustrato. No podíamos ingresarlo así al invernadero para no contaminar las plantas.</p>
+                        </div>
+                        <div class="bg-sky-50/70 p-3.5 rounded-2xl border border-sky-200">
+                            <strong class="text-sky-900 block mb-1">3. Trasvase y Limpieza por Luz</strong>
+                            <p class="text-slate-600">Separación manual aprovechando que las lombrices huyen de la luz, extrayéndolas 100% limpias de la tierra con insectos.</p>
+                        </div>
+                        <div class="bg-forest-50/80 p-3.5 rounded-2xl border border-forest-200">
+                            <strong class="text-forest-900 block mb-1">4. Cama de Cartón Húmedo</strong>
+                            <p class="text-slate-600">Instalación en invernadero con cartón desmenuzado húmedo (tipo esponja exprimida), cobertura y sellado hermético.</p>
+                        </div>
+                    </div>
+
+                    <!-- 3 ESPACIOS POLAROID INTERACTIVOS PARA SUBIR FOTOS DEL INVERNADERO -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
+                        <!-- Foto Inv 1 -->
+                        <div class="polaroid flex flex-col justify-between">
+                            <div>
+                                <div class="h-52 bg-forest-50 rounded-xl overflow-hidden relative border border-forest-100 flex items-center justify-center">
+                                    <img src="img/invernadero-1.jpg" alt="Medición y corte de madera en taller Edificio L" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden text-center p-4">
+                                        <i class="fa-solid fa-image text-forest-400 text-3xl mb-2"></i>
+                                        <p class="text-xs font-bold text-forest-800">Ruta esperada: <code class="bg-white px-1.5 py-0.5 rounded border border-forest-200">img/invernadero-1.jpg</code></p>
+                                        <p class="text-[11px] text-slate-500 mt-1">Coloca aquí la foto cortando o midiendo la madera</p>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <h4 class="font-bold text-slate-800 text-xs">4. Separación de Sustrato con Moscas</h4>
+                                    <p class="text-[11px] text-slate-500">Extracción limpia de <em>Eisenia andrei</em></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Foto Inv 2 -->
+                        <div class="polaroid flex flex-col justify-between">
+                            <div>
+                                <div class="h-52 bg-forest-50 rounded-xl overflow-hidden relative border border-forest-100 flex items-center justify-center">
+                                    <img src="img/invernadero-2.jpg" alt="Medición y corte de madera en taller Edificio L" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden text-center p-4">
+                                        <i class="fa-solid fa-image text-forest-400 text-3xl mb-2"></i>
+                                        <p class="text-xs font-bold text-forest-800">Ruta esperada: <code class="bg-white px-1.5 py-0.5 rounded border border-forest-200">img/invernadero-2.jpg</code></p>
+                                        <p class="text-[11px] text-slate-500 mt-1">Coloca aquí la foto cortando o midiendo la madera</p>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <h4 class="font-bold text-slate-800 text-xs">5. Preparación de Cama Base</h4>
+                                    <p class="text-[11px] text-slate-500">Cartón húmedo y cobertura anti-plagas</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Foto Inv 3 -->
+                        <div class="polaroid flex flex-col justify-between">
+                            <div>
+                                <div class="h-52 bg-forest-50 rounded-xl overflow-hidden relative border border-forest-100 flex items-center justify-center">
+                                    <img src="img/invernadero-3.jpg" alt="Medición y corte de madera en taller Edificio L" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                    <div class="hidden text-center p-4">
+                                        <i class="fa-solid fa-image text-forest-400 text-3xl mb-2"></i>
+                                        <p class="text-xs font-bold text-forest-800">Ruta esperada: <code class="bg-white px-1.5 py-0.5 rounded border border-forest-200">img/invernadero-3.jpg</code></p>
+                                        <p class="text-[11px] text-slate-500 mt-1">Coloca aquí la foto cortando o midiendo la madera</p>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <h4 class="font-bold text-slate-800 text-xs">6. Sistema Operativo en UPTC</h4>
+                                    <p class="text-[11px] text-slate-500">Área de Invernaderos • Sede Central</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 8: PRESUPUESTO REAL Y SOSTENIBILIDAD                            -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="8. Presupuesto y Ahorro">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-forest-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-forest-600">Economía Circular Aplicada</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Presupuesto Real Ejecutado</h2>
+                        </div>
+                        <div class="bg-amber-100 text-amber-900 px-4 py-2 rounded-2xl border border-amber-300 font-display font-extrabold text-base sm:text-lg">
+                            Total Invertido: $116.000 COP
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <!-- Tabla de Recursos -->
+                        <div class="lg:col-span-8 overflow-x-auto rounded-2xl border border-forest-200">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-forest-50 text-forest-900 font-bold uppercase text-[11px]">
+                                    <tr>
+                                        <th class="p-3.5">Recurso / Material</th>
+                                        <th class="p-3.5">Cantidad</th>
+                                        <th class="p-3.5">Procedencia</th>
+                                        <th class="p-3.5 text-right">Costo</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-forest-100">
+                                    <tr class="bg-white">
+                                        <td class="p-3.5 font-bold text-slate-800">Contenedores plásticos transparentes (Bowls)</td>
+                                        <td class="p-3.5 text-slate-600">2 unidades</td>
+                                        <td class="p-3.5"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Comprados (Nuevos)</span></td>
+                                        <td class="p-3.5 text-right font-extrabold text-forest-700">$36.000</td>
+                                    </tr>
+                                    <tr class="bg-white">
+                                        <td class="p-3.5 font-bold text-slate-800">Lombrices australianas (Eisenia andrei)</td>
+                                        <td class="p-3.5 text-slate-600">1 kilogramo</td>
+                                        <td class="p-3.5"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Comprados</span></td>
+                                        <td class="p-3.5 text-right font-extrabold text-forest-700">$80.000</td>
+                                    </tr>
+                                    <tr class="bg-canvas/50">
+                                        <td class="p-3.5 font-bold text-slate-800">Listones de madera para estructura y patas</td>
+                                        <td class="p-3.5 text-slate-600">Retales varios</td>
+                                        <td class="p-3.5"><span class="px-2 py-0.5 rounded-full bg-forest-100 text-forest-800 font-semibold">Reciclado Taller UPTC</span></td>
+                                        <td class="p-3.5 text-right font-bold text-slate-400">$0</td>
+                                    </tr>
+                                    <tr class="bg-white">
+                                        <td class="p-3.5 font-bold text-slate-800">Tablas de triplex para base a presión</td>
+                                        <td class="p-3.5 text-slate-600">2 piezas</td>
+                                        <td class="p-3.5"><span class="px-2 py-0.5 rounded-full bg-forest-100 text-forest-800 font-semibold">Reciclado Taller UPTC</span></td>
+                                        <td class="p-3.5 text-right font-bold text-slate-400">$0</td>
+                                    </tr>
+                                    <tr class="bg-canvas/50">
+                                        <td class="p-3.5 font-bold text-slate-800">Tornillos, lija, taladro, brocas y flexómetro</td>
+                                        <td class="p-3.5 text-slate-600">1 kit</td>
+                                        <td class="p-3.5"><span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold">Prestado Edificio L</span></td>
+                                        <td class="p-3.5 text-right font-bold text-slate-400">$0</td>
+                                    </tr>
+                                    <tr class="bg-white">
+                                        <td class="p-3.5 font-bold text-slate-800">Cartón corrugado para cama biológica</td>
+                                        <td class="p-3.5 text-slate-600">1 lámina</td>
+                                        <td class="p-3.5"><span class="px-2 py-0.5 rounded-full bg-forest-100 text-forest-800 font-semibold">Recuperado Campus</span></td>
+                                        <td class="p-3.5 text-right font-bold text-slate-400">$0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Gráfico Visual de Anillo SVG (Sostenibilidad de Materiales) -->
+                        <div class="lg:col-span-4 bg-canvas rounded-3xl border border-forest-200 p-6 text-center space-y-4">
+                            <h3 class="font-display font-bold text-forest-900 text-sm">Índice de Reutilización</h3>
+                            <div class="relative w-40 h-40 mx-auto">
+                                <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+                                    <!-- Fondo del anillo -->
+                                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#FEF3C7" stroke-width="3.8"/>
+                                    <!-- 80% Reciclado / Prestado -->
+                                    <path stroke-dasharray="80, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#2E7D32" stroke-width="3.8" stroke-linecap="round"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span class="font-display font-extrabold text-2xl text-forest-800">80%</span>
+                                    <span class="text-[10px] font-bold text-slate-500 uppercase">Reutilizado</span>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5 text-xs text-left bg-white p-3.5 rounded-2xl border border-forest-100">
+                                <div class="flex items-center justify-between">
+                                    <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-forest-500"></span> Reciclado / Taller</span>
+                                    <strong class="text-forest-800">4 de 5 ítems</strong>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Comprado (Tazas y Lombrices)</span>
+                                    <strong class="text-amber-700">$116.000 COP</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 9: GESTIÓN DE RIESGOS Y SEGURIDAD INDUSTRIAL                    -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="9. Riesgos y Seguridad">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="border-b border-forest-100 pb-4">
+                        <span class="text-xs font-bold uppercase tracking-wider text-forest-600">Estación 9 • Seguridad Integral</span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Matriz de Riesgos y Equipos de Protección (EPP)</h2>
+                    </div>
+
+                    <!-- EPP Badges -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-forest-50 p-3.5 rounded-2xl border border-forest-200 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-white text-forest-700 flex items-center justify-center shadow-xs text-lg">
+                                <i class="fa-solid fa-mitten"></i>
+                            </div>
+                            <div>
+                                <strong class="text-xs text-forest-900 block">Guantes Nitrilo</strong>
+                                <span class="text-[11px] text-slate-500">Taller y trasvase</span>
+                            </div>
+                        </div>
+                        <div class="bg-forest-50 p-3.5 rounded-2xl border border-forest-200 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-white text-forest-700 flex items-center justify-center shadow-xs text-lg">
+                                <i class="fa-solid fa-glasses"></i>
+                            </div>
+                            <div>
+                                <strong class="text-xs text-forest-900 block">Gafas Seguridad</strong>
+                                <span class="text-[11px] text-slate-500">Uso de taladro</span>
+                            </div>
+                        </div>
+                        <div class="bg-forest-50 p-3.5 rounded-2xl border border-forest-200 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-white text-forest-700 flex items-center justify-center shadow-xs text-lg">
+                                <i class="fa-solid fa-head-side-mask"></i>
+                            </div>
+                            <div>
+                                <strong class="text-xs text-forest-900 block">Tapabocas</strong>
+                                <span class="text-[11px] text-slate-500">Lijado y sustrato</span>
+                            </div>
+                        </div>
+                        <div class="bg-forest-50 p-3.5 rounded-2xl border border-forest-200 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-white text-forest-700 flex items-center justify-center shadow-xs text-lg">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <div>
+                                <strong class="text-xs text-forest-900 block">Cuarentena Bio</strong>
+                                <span class="text-[11px] text-slate-500">Limpieza de moscas</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Matriz de 3 Categorías de Riesgo -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="bg-canvas p-5 rounded-2xl border border-slate-200 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-slate-800 text-sm">1. Riesgos Mecánicos</span>
+                                <i class="fa-solid fa-hammer text-terracotta-500 text-base"></i>
+                            </div>
+                            <p class="text-slate-600"><strong>Riesgo:</strong> Astillas de madera reciclada, polvo de lijado y posible ruptura de plástico al perforar.</p>
+                            <div class="bg-white p-3 rounded-xl border border-forest-200 text-forest-900">
+                                <strong>Control:</strong> Baja velocidad en taladro, guantes protectores, gafas y refuerzo de base en triplex.
+                            </div>
+                        </div>
+
+                        <div class="bg-canvas p-5 rounded-2xl border border-slate-200 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-slate-800 text-sm">2. Riesgos Biológicos</span>
+                                <i class="fa-solid fa-mosquito text-amber-500 text-base"></i>
+                            </div>
+                            <p class="text-slate-600"><strong>Riesgo:</strong> Propagación de moscas en el invernadero UPTC o malos olores por exceso de humedad.</p>
+                            <div class="bg-white p-3 rounded-xl border border-forest-200 text-forest-900">
+                                <strong>Control:</strong> Limpieza por luz antes de ingresar lombrices, tapa hermética y cobertura con cartón húmedo.
+                            </div>
+                        </div>
+
+                        <div class="bg-canvas p-5 rounded-2xl border border-slate-200 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-slate-800 text-sm">3. Riesgo Climático (Tunja)</span>
+                                <i class="fa-solid fa-temperature-low text-sky-600 text-base"></i>
+                            </div>
+                            <p class="text-slate-600"><strong>Riesgo:</strong> Bajas temperaturas nocturnas en Tunja que pueden ralentizar la actividad de las lombrices.</p>
+                            <div class="bg-white p-3 rounded-xl border border-forest-200 text-forest-900">
+                                <strong>Control:</strong> Ubicación bajo cubierta en invernadero y aislamiento térmico con cama de cartón corrugado.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SLIDE 10: CRONOGRAMA DE RESULTADOS Y PRÓXIMAS ACCIONES                -->
+            <!-- ===================================================================== -->
+            <section class="slide" data-title="10. Cronograma y Cierre">
+                <div class="bg-white rounded-3xl border border-forest-200 shadow-md p-6 sm:p-8 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-forest-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-forest-600">Seguimiento & Compromisos</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-forest-900">Cronograma Operativo en Invernaderos</h2>
+                        </div>
+                        <button onclick="openExportModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                            <i class="fa-solid fa-print"></i> Generar Reporte Final
+                        </button>
+                    </div>
+
+                    <!-- Línea de tiempo interactiva con checkboxes -->
+                    <div class="space-y-3" id="timeline-checklist">
+                        <!-- Hito 1 -->
+                        <label class="flex items-center justify-between p-4 rounded-2xl bg-forest-50/70 border border-forest-200 cursor-pointer hover:bg-forest-50 transition">
+                            <div class="flex items-center gap-3.5">
+                                <input type="checkbox" checked class="w-5 h-5 rounded-md text-forest-700 focus:ring-0">
+                                <div>
+                                    <span class="text-[11px] font-bold text-forest-700 uppercase">5 de Noviembre de 2026 • Completado</span>
+                                    <h4 class="font-bold text-slate-900 text-sm">Limpieza de sustrato, inoculación de Lombriz Australiana y montaje en Invernadero</h4>
+                                    <p class="text-xs text-slate-600">Separación de moscas, cama de cartón húmedo y ubicación con permiso de Biología.</p>
+                                </div>
+                            </div>
+                            <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-forest-700 text-white text-[11px] font-bold">Logrado</span>
+                        </label>
+
+                        <!-- Hito 2 -->
+                        <label class="flex items-center justify-between p-4 rounded-2xl bg-canvas border border-slate-200 cursor-pointer hover:border-forest-300 transition">
+                            <div class="flex items-center gap-3.5">
+                                <input type="checkbox" checked class="w-5 h-5 rounded-md text-forest-700 focus:ring-0">
+                                <div>
+                                    <span class="text-[11px] font-bold text-amber-600 uppercase">6 de Noviembre de 2026 • Ejecutado</span>
+                                    <h4 class="font-bold text-slate-900 text-sm">Primera alimentación controlada con residuos orgánicos de cafetería</h4>
+                                    <p class="text-xs text-slate-600">Adición de cáscaras y restos picados cubiertos bajo capa de cartón húmedo.</p>
+                                </div>
+                            </div>
+                            <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">En marcha</span>
+                        </label>
+
+                        <!-- Hito 3 -->
+                        <label class="flex items-center justify-between p-4 rounded-2xl bg-canvas border border-slate-200 cursor-pointer hover:border-forest-300 transition">
+                            <div class="flex items-center gap-3.5">
+                                <input type="checkbox" checked class="w-5 h-5 rounded-md text-forest-700 focus:ring-0">
+                                <div>
+                                    <span class="text-[11px] font-bold text-sky-700 uppercase">12 de Noviembre de 2026 • Control Semanal</span>
+                                    <h4 class="font-bold text-slate-900 text-sm">Primera medición de biolixiviados recolectados y control de humedad</h4>
+                                    <p class="text-xs text-slate-600">Aforo en mililitros del líquido filtrado en el módulo inferior y verificación sin vectores.</p>
+                                </div>
+                            </div>
+                            <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">Verificado</span>
+                        </label>
+
+                        <!-- Hito 4 -->
+                        <label class="flex items-center justify-between p-4 rounded-2xl bg-canvas border border-slate-200 cursor-pointer hover:border-forest-300 transition">
+                            <div class="flex items-center gap-3.5">
+                                <input type="checkbox" class="w-5 h-5 rounded-md text-forest-700 focus:ring-0">
+                                <div>
+                                    <span class="text-[11px] font-bold text-terracotta-600 uppercase">26 de Noviembre de 2026 • Cosecha Final</span>
+                                    <h4 class="font-bold text-slate-900 text-sm">Extracción y evaluación de Humus Sólido para zonas verdes UPTC</h4>
+                                    <p class="text-xs text-slate-600">Tamizado del abono estabilizado y entrega de resultados finales de aprovechamiento.</p>
+                                </div>
+                            </div>
+                            <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">Próximo</span>
+                        </label>
+                    </div>
+
+                    <!-- Banner de cierre -->
+                    <div class="bg-gradient-to-r from-forest-700 to-forest-800 rounded-2xl p-5 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-award text-amber-400 text-2xl"></i>
+                            <div>
+                                <h4 class="font-display font-bold text-base">Bitácora Digital Lista para Sustentación</h4>
+                                <p class="text-xs text-forest-100">José Alejandro Sierra Padilla & Andrés Salcedo • UPTC Tunja</p>
+                            </div>
+                        </div>
+                        <button onclick="goToSlide(0)" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Volver al Inicio
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- BARRA INFERIOR DE NAVEGACIÓN DE DIAPOSITIVAS -->
+    <footer class="no-print bg-white border-t border-forest-100 py-3.5 px-4 sm:px-6 sticky bottom-0 z-30">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <button id="btn-prev" onclick="prevSlide()" class="px-4 sm:px-5 py-2.5 rounded-xl bg-canvas hover:bg-forest-50 text-slate-700 font-bold text-xs sm:text-sm border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2">
+                <i class="fa-solid fa-chevron-left"></i> Anterior
+            </button>
+
+            <div class="text-center hidden sm:block">
+                <span id="current-slide-title" class="text-xs font-bold text-forest-800">1. Portada Académica</span>
+            </div>
+
+            <button id="btn-next" onclick="nextSlide()" class="px-5 sm:px-6 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs sm:text-sm shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-2">
+                Siguiente <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL DE ÍNDICE EN CUADRÍCULA -->
+    <div id="grid-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="toggleGridModal()">
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-6 space-y-5 shadow-2xl border border-forest-200" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-forest-100 pb-3">
+                <h3 class="font-display font-bold text-lg text-forest-900 flex items-center gap-2">
+                    <i class="fa-solid fa-grip text-forest-600"></i> Índice General de Diapositivas
+                </h3>
+                <button onclick="toggleGridModal()" class="w-8 h-8 rounded-full bg-canvas hover:bg-forest-100 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="grid-items-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto p-1">
+                <!-- Generado dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE EXPORTACIÓN / RESUMEN -->
+    <div id="export-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="closeExportModal()">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl border border-forest-200" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-forest-100 pb-3">
+                <h3 class="font-display font-bold text-lg text-forest-900 flex items-center gap-2">
+                    <i class="fa-solid fa-file-lines text-amber-500"></i> Exportar o Imprimir Bitácora
+                </h3>
+                <button onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-canvas hover:bg-forest-100 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600">Puedes imprimir todas las diapositivas en formato PDF limpio o copiar el resumen ejecutivo para adjuntar en Moodle.</p>
+            <textarea id="export-text" readonly class="w-full h-48 bg-canvas border border-forest-200 rounded-2xl p-3.5 text-xs text-slate-700 font-mono focus:outline-none">BITÁCORA DIGITAL - PROYECTO TECNOLÓGICO AMBIENTAL (UPTC TUNJA)
+Proyecto: Vermicompostador Modular Compacto Híbrido (Madera y Plástico Reciclado)
+Autores: José Alejandro Sierra Padilla y Andrés Salcedo
+Docente: Olga Sofía Morales | Ubicación: Invernaderos UPTC Sede Central
+
+HITOS DE EJECUCIÓN REAL:
+1. Construcción en Taller de Electricidad (Edificio L UPTC) con apoyo de Don Jarito.
+2. Presupuesto ejecutado: $36.000 COP (2 tazas plásticas). Madera, triplex, tornillos y herramientas reciclados/prestados ($0).
+3. Soluciones de ingeniería: Recorte de bordes cónicos de tazas, micro-perforaciones a baja velocidad para evitar fisuras y refuerzo transversal de triplex a presión para nivelar listón torcido.
+4. Control biológico: Limpieza manual por fotosensibilidad de Lombriz Australiana (Eisenia andrei) para eliminar moscas antes del ingreso a invernaderos, montaje sobre cama de cartón húmedo y sellado hermético.</textarea>
+            <div class="flex flex-wrap justify-end gap-3">
+                <button onclick="copyResumen()" id="btn-copy-resumen" class="px-4 py-2.5 rounded-xl bg-forest-50 hover:bg-forest-100 text-forest-800 border border-forest-200 text-xs font-bold transition flex items-center gap-2">
+                    <i class="fa-solid fa-copy"></i> Copiar Resumen
+                </button>
+                <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT DE INTERACTIVIDAD -->
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+
+        // Datos de Hotspots del Diagrama (Slide 4)
+        const hotspotData = {
+            1: {
+                badge: 'Componente #1 • Control Sanitario',
+                title: 'Tapa Plástica Hermética Superior',
+                desc: 'Sella la boca superior del módulo de transformación, evitando la emisión de malos olores en el invernadero y bloqueando el acceso a moscas o vectores.',
+                meta: 'Ajuste exacto tras el recorte perimetral de la boca cónica.'
+            },
+            2: {
+                badge: 'Componente #2 • Núcleo Biológico',
+                title: 'Cámara Superior de Transformación',
+                desc: 'Taza plástica transparente acondicionada con cama de cartón húmedo (consistencia de esponja exprimida) donde la Lombriz Australiana (Eisenia andrei) degrada los orgánicos.',
+                meta: 'Permite monitoreo visual del proceso sin perturbar el interior.'
+            },
+            3: {
+                badge: 'Componente #3 • Filtración',
+                title: 'Fondo con Micro-Perforaciones',
+                desc: 'Orificios calibrados realizados con broca fina a baja velocidad para permitir el goteo continuo del biolixiviado sin agrietar el plástico ni dejar caer sólidos.',
+                meta: 'Reemplaza mallas textiles que tienden a taponarse o pudrirse.'
+            },
+            4: {
+                badge: 'Componente #4 • Cosecha Líquida',
+                title: 'Módulo Inferior Colector de Lixiviados',
+                desc: 'Segundo recipiente plástico encajado en el nivel inferior que recibe por gravedad el fertilizante líquido enriquecido.',
+                meta: 'Fácil extracción deslizando el contenedor hacia el frente.'
+            },
+            5: {
+                badge: 'Componente #5 • Estabilidad Estructural',
+                title: 'Base de Triplex a Presión y Patas Elevadas',
+                desc: 'Estructura en madera reciclada del Edificio L con patas elevadas del suelo y dos tablas transversales de triplex que nivelan el mueble y fijan los recipientes a presión.',
+                meta: 'Corrige la torcedura natural de un listón reciclado.'
+            }
+        };
+
+        // Inicializar puntos de navegación y cuadrícula
+        function initNavigation() {
+            const dotsContainer = document.getElementById('slide-dots');
+            const gridContainer = document.getElementById('grid-items-container');
+            dotsContainer.innerHTML = '';
+            gridContainer.innerHTML = '';
+
+            slides.forEach((slide, index) => {
+                const title = slide.getAttribute('data-title') || `Diapositiva ${index + 1}`;
+                
+                // Punto superior
+                const dot = document.createElement('button');
+                dot.className = `w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${index === 0 ? 'bg-forest-700 w-6' : 'bg-forest-200 hover:bg-forest-400'}`;
+                dot.title = title;
+                dot.onclick = () => goToSlide(index);
+                dotsContainer.appendChild(dot);
+
+                // Elemento en modal de cuadrícula
+                const gridBtn = document.createElement('button');
+                gridBtn.className = 'text-left p-3.5 rounded-2xl bg-canvas hover:bg-forest-50 border border-forest-100 hover:border-forest-300 transition flex items-center justify-between gap-2';
+                gridBtn.innerHTML = `
+                    <span class="text-xs font-bold text-slate-800">${title}</span>
+                    <i class="fa-solid fa-arrow-right text-forest-600 text-xs"></i>
+                `;
+                gridBtn.onclick = () => {
+                    goToSlide(index);
+                    toggleGridModal();
+                };
+                gridContainer.appendChild(gridBtn);
+            });
+
+            updateSlideUI();
+        }
+
+        function goToSlide(index) {
+            if (index < 0 || index >= totalSlides) return;
+            slides[currentSlide].classList.remove('active');
+            currentSlide = index;
+            slides[currentSlide].classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            updateSlideUI();
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                goToSlide(currentSlide + 1);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                goToSlide(currentSlide - 1);
+            }
+        }
+
+        function updateSlideUI() {
+            // Actualizar contador y barra
+            document.getElementById('slide-counter').innerText = `${currentSlide + 1} / ${totalSlides}`;
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            document.getElementById('top-progress-line').style.width = `${progressPercent}%`;
+
+            // Título inferior
+            const title = slides[currentSlide].getAttribute('data-title');
+            document.getElementById('current-slide-title').innerText = title;
+
+            // Botones anterior/siguiente
+            document.getElementById('btn-prev').disabled = currentSlide === 0;
+            document.getElementById('btn-next').disabled = currentSlide === totalSlides - 1;
+
+            // Puntos superiores
+            const dots = document.getElementById('slide-dots').children;
+            Array.from(dots).forEach((dot, idx) => {
+                if (idx === currentSlide) {
+                    dot.className = 'h-2.5 w-7 rounded-full bg-forest-700 transition-all cursor-pointer';
+                } else if (idx < currentSlide) {
+                    dot.className = 'h-2.5 w-2.5 rounded-full bg-forest-500 transition-all cursor-pointer';
+                } else {
+                    dot.className = 'h-2.5 w-2.5 rounded-full bg-forest-200 hover:bg-forest-400 transition-all cursor-pointer';
+                }
+            });
+        }
+
+        // Navegación por teclado (Flechas Izquierda / Derecha)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+
+        // Filtro Árbol de Problemas (Slide 2)
+        function filterTree(section) {
+            const efectos = document.getElementById('tree-efectos');
+            const causas = document.getElementById('tree-causas');
+            document.querySelectorAll('.tree-btn').forEach(b => {
+                b.classList.remove('bg-forest-700', 'text-white');
+                b.classList.add('text-slate-600');
+            });
+            event.target.classList.add('bg-forest-700', 'text-white');
+            event.target.classList.remove('text-slate-600');
+
+            if (section === 'all') {
+                efectos.style.display = 'block';
+                causas.style.display = 'block';
+            } else if (section === 'efectos') {
+                efectos.style.display = 'block';
+                causas.style.display = 'none';
+            } else if (section === 'causas') {
+                efectos.style.display = 'none';
+                causas.style.display = 'block';
+            }
+        }
+
+        // Filtro Normativa (Slide 3)
+        function filterNormas(level) {
+            document.querySelectorAll('.norma-btn').forEach(b => {
+                b.classList.remove('bg-forest-700', 'text-white');
+                b.classList.add('text-slate-600');
+            });
+            event.target.classList.add('bg-forest-700', 'text-white');
+            event.target.classList.remove('text-slate-600');
+
+            document.querySelectorAll('.norma-card').forEach(card => {
+                if (level === 'all' || card.getAttribute('data-level') === level) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Hotspots Diagrama (Slide 4)
+        function selectHotspot(id) {
+            const data = hotspotData[id];
+            if (!data) return;
+            document.getElementById('hs-badge').innerText = data.badge;
+            document.getElementById('hs-title').innerText = data.title;
+            document.getElementById('hs-desc').innerText = data.desc;
+            document.getElementById('hs-meta').innerHTML = `<i class="fa-solid fa-circle-info text-forest-600 mr-1"></i> ${data.meta}`;
+        }
+
+        // Carga interactiva de fotografías reales en tarjetas Polaroid (Slides 5 y 7)
+        function handlePhotoUpload(event, imgId, placeholderId) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgEl = document.getElementById(imgId);
+                const phEl = document.getElementById(placeholderId);
+                imgEl.src = e.target.result;
+                imgEl.classList.remove('hidden');
+                if (phEl) phEl.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Modales
+        function toggleGridModal() {
+            document.getElementById('grid-modal').classList.toggle('hidden');
+        }
+        function openExportModal() {
+            document.getElementById('export-modal').classList.remove('hidden');
+        }
+        function closeExportModal() {
+            document.getElementById('export-modal').classList.add('hidden');
+        }
+        function copyResumen() {
+            const textarea = document.getElementById('export-text');
+            textarea.select();
+            document.execCommand('copy');
+            const btn = document.getElementById('btn-copy-resumen');
+            btn.innerHTML = '<i class="fa-solid fa-check text-forest-600"></i> ¡Copiado!';
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fa-solid fa-copy"></i> Copiar Resumen';
+            }, 2000);
+        }
+
+        window.onload = initNavigation;
+    </script>
+</body>
+</html>
